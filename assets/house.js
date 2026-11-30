@@ -1,3 +1,55 @@
+// Public Apps Script deployment used by the existing GitHub Pages site.
+window.VELLUM_CONFIG = Object.freeze({
+  formEndpoint: 'https://script.google.com/macros/s/AKfycbzLXXu4d2tjuEYsM6aylGbZ3bdQEwKDvctTKdedyPZFtYyXfIm_Bvt3Rv9BrN5VSfsadA/exec'
+});
+
+/* Stable option values allow families to switch languages mid-enquiry. */
+(() => {
+  const fa = document.documentElement.lang === 'fa';
+  const n = num => num.toLocaleString(fa ? 'fa-IR' : 'en-US');
+  const choice = (en, pe) => fa ? pe : en;
+  function grades(level) {
+    if (['elementary','middle','high'].includes(level)) {
+      const first = level === 'elementary' ? 1 : level === 'middle' ? 6 : fa ? 7 : 9;
+      const last = level === 'elementary' ? 6 : level === 'middle' ? 8 : 12;
+      return Array.from({length:last-first+1}, (_,i) =>
+        ['grade-'+(first+i),choice('Grade ','پایهٔ ')+n(first+i)]);
+    }
+    if (level === 'grad') return [['masters',choice('Master’s','کارشناسی ارشد')],['doctoral',choice('Doctorate','دکتری')],['postgrad-other',choice('Other graduate programme','سایر دوره‌های تحصیلات تکمیلی')]];
+    if (level === 'undergrad' || level === 'college') return [1,2,3,4,5,6].map(i=>['year-'+i,choice('Year ','سال ')+n(i)+(i===6?(fa?' و بالاتر':'+'):'')]);
+    return [];
+  }
+  function sync(form, selected='') {
+    const level = form.elements.education.value, grade = form.elements.grade;
+    grade.replaceChildren(new Option(level ? choice('Select grade or year','انتخاب پایه یا سال') : choice('Choose education level first','ابتدا مقطع را انتخاب کنید'),''));
+    for (const [value,label] of grades(level)) grade.add(new Option(label,value));
+    grade.disabled = !level;
+    if (Array.from(grade.options).some(option=>option.value===selected)) grade.value=selected;
+  }
+  function hydrate(form,draft) {
+    if (!form.dataset.bound) {
+      form.dataset.bound='yes';
+      form.elements.education.addEventListener('change',()=>sync(form));
+      form.elements.birthday.max=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tehran'}).format(new Date());
+      sync(form);
+    }
+    if (!draft) return;
+    let level=draft.education;
+    const number=Number(String(draft.grade).replace('grade-',''));
+    if (fa && level==='middle') level=number===6?'elementary':'high';
+    if (!fa && level==='high' && number>=7 && number<=8) level='middle';
+    form.elements.education.value=level || '';
+    sync(form,draft.grade);
+    for(const [key,value] of Object.entries(draft)) {
+      if(['education','grade','website'].includes(key)) continue;
+      const field=form.elements.namedItem(key);
+      if (!field) continue;
+      if (field.type==='checkbox') field.checked=value==='yes'; else field.value=value;
+    }
+  }
+  window.VellumEducation={hydrate};
+})();
+
 (() => {
   'use strict';
   const main=document.querySelector('main'), home=document.getElementById('home-views');
@@ -37,7 +89,7 @@
   const portraitMedia=window.vhPortraitMedia||matchMedia('(max-width:700px) and (orientation:portrait)');
   let sourceAttempt=0, attemptId=0;
   function updatePoster(){/* Responsive picture provides the poster without a duplicate video poster request. */}
-  function sourceList(){return window.vhSelectedHero||[portraitMedia.matches?video.dataset.srcSmall:video.dataset.src, 'assets/media/intro-'+(portraitMedia.matches?'portrait-final.webm':'desktop-final.webm')];}
+  function sourceList(){return window.vhSelectedHero||[portraitMedia.matches?video.dataset.srcSmall:video.dataset.src, 'assets/media/intro-'+(portraitMedia.matches?'portrait-fast.webm':'desktop-final.webm')];}
   function setSource(index){const src=sourceList()[index];if(!src)return false;sourceAttempt=index;video.classList.remove('playing');video.defaultMuted=true;video.muted=true;video.playsInline=true;video.autoplay=true;video.src=src;video.load();return true;}
   function allowed(){return filmReady&&chosen&&!blocked()&&!document.hidden&&view==='home'&&!document.body.classList.contains('journey-scene')&&!manualPause&&!dialog.open;}
   function stopFilm(unload=false){attemptId++;video.pause();video.classList.remove('playing');if(unload&&video.hasAttribute('src')){video.removeAttribute('src');video.load();sourceAttempt=0;}filmButton();}
@@ -45,7 +97,7 @@
   function playVideo(manual=false){tryPlay(manual);}
   function updateFilm(){toggle.hidden=!!blocked();if(!allowed()){stopFilm(blocked());return;}if(video.paused)playVideo();}
   updatePoster();portraitMedia.addEventListener('change',()=>{updatePoster();stopFilm(true);updateFilm();});
-  toggle.addEventListener('click',()=>{if(video.paused&&!blocked()){manualPause=false;playVideo(true);}else{manualPause=true;stopFilm();}});
+  toggle.addEventListener('click',()=>{if(video.paused&&!blocked()){manualPause=false;filmReady=true;playVideo(true);}else{manualPause=true;stopFilm();}});
   video.addEventListener('playing',()=>video.classList.add('playing'));
   video.addEventListener('error',()=>{video.classList.remove('playing');if(allowed()&&video.hasAttribute('src')&&sourceAttempt===0&&setSource(1))tryPlay();else filmButton();});
   for(const event of ['play','pause'])video.addEventListener(event,filmButton);
@@ -196,7 +248,15 @@
   function reveal(){
     chosen=true;document.documentElement.classList.remove('language-entry');document.documentElement.classList.add('language-chosen');
     filmButton();syncCarousels();
-    requestAnimationFrame(()=>requestAnimationFrame(()=>{filmReady=true;updateFilm();}));
+    // Give the mobile poster, text and fonts priority over the film transfer.
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{
+      if(!portraitMedia.matches){filmReady=true;updateFilm();return;}
+      const poster=home.querySelector('.hero-poster');
+      const critical=Promise.allSettled([poster?.decode?.(),document.fonts?.ready]);
+      Promise.race([critical,new Promise(resolve=>setTimeout(resolve,1500))]).then(()=>{
+        setTimeout(()=>{filmReady=true;updateFilm();},350);
+      });
+    }));
   }
   function openChooser(first) {
     closeMenu();dismiss.hidden=first;dialog.classList.remove('leaving');if(!dialog.open)dialog.showModal();video.pause();
