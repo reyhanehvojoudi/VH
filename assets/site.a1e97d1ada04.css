@@ -692,3 +692,7 @@ body.folio .fields :is(input,select,textarea){min-width:0;max-width:100%;}
  body.folio .mast .nav-links{gap:12px;}
  body.folio .mast .header-actions{gap:6px;}
 }
+
+/* Keep communications distinct from the academic team, with the same portrait styling. */
+body.folio main[data-view=founders] .communications-grid{grid-template-columns:minmax(0,1fr);max-width:360px;}
+@media(max-width:700px){body.folio main[data-view=founders] .communications-grid{max-width:480px;}}
