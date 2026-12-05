@@ -80,7 +80,7 @@ window.VELLUM_CONFIG = Object.freeze({
   let filmReady=false;
   const read=k=>{try{return sessionStorage.getItem(k);}catch(_){return null;}};
   function write(k,v){try{if(v===null)sessionStorage.removeItem(k);else sessionStorage.setItem(k,v);}catch(_){}}
-  function booking(){return bookingModule ||= import('./booking.js?v=20261127-r2').catch(err=>{bookingModule=null;throw err;});}
+  function booking(){return bookingModule ||= import('./booking.js?v=20261205-bridge-r1').catch(err=>{bookingModule=null;throw err;});}
   function filmButton() {
     const label=video.paused?(fa?'پخش ویدئو':'Play film'):(fa?'توقف ویدئو':'Pause film');
     toggle.setAttribute('aria-label',label);toggle.title=label;
