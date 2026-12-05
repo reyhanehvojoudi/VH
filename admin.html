@@ -11,7 +11,9 @@
 <button type="button" id="signout" class="btn gold" hidden data-text="signout"></button></div></div></header>
 <main class="admin-wrap"><div class="page-head"><h1 data-text="title">مدیریت وقت‌های مشاوره</h1></div>
 <section id="login" class="paper admin-login"><h2 data-text="login">ورود همکاران</h2>
-<form id="login-form" class="admin-form"><label><span data-text="key">کلید دسترسی</span><input type="password" id="staff-key" name="key" dir="ltr" autocomplete="current-password" required></label><button class="btn solid" type="submit" data-text="signin">ورود</button></form><p class="subtle" style="margin-top:1rem">در صورت اختلال در ورود از وب‌سایت، از پنل مستقیم گوگل استفاده کنید. / If website sign-in fails, use the direct Google dashboard.</p><a class="btn outline" href="https://script.google.com/macros/s/AKfycby4ib1p-F5Ng2kVcmRS1TO_LeM-Kk14j9wC0aiQJBt21xcth2hwOCdfIUZhO-5xEdd5GQ/exec?view=staff" target="_blank" rel="noopener noreferrer">ورود مستقیم / Direct staff dashboard</a></section>
+<p class="subtle" id="direct-note">برای ورود و مدیریت وقت‌های مشاوره، پنل امن گوگل را باز کنید و کلید دسترسی همکاران را وارد کنید.</p>
+<a class="btn solid" id="direct-staff" href="https://script.google.com/macros/s/AKfycby4ib1p-F5Ng2kVcmRS1TO_LeM-Kk14j9wC0aiQJBt21xcth2hwOCdfIUZhO-5xEdd5GQ/exec?view=staff" rel="noreferrer">ورود به پنل مدیریت</a>
+<details style="margin-top:1rem"><summary id="legacy-summary" class="subtle">روش جایگزین ورود از وب‌سایت</summary><form id="login-form" class="admin-form"><label><span data-text="key">کلید دسترسی</span><input type="password" id="staff-key" name="key" dir="ltr" autocomplete="current-password" required></label><button class="btn solid" type="submit" data-text="signin">ورود</button></form></details></section>
 <p id="admin-status" class="status" role="status" tabindex="-1"></p>
 <div class="admin-panels" id="panels" hidden><div class="schedule-stack">
 <section class="paper admin-card"><h2 data-text="avail"></h2><p class="subtle" data-text="rules"></p>
@@ -26,4 +28,6 @@
 <div class="schedule-stack"><section class="paper admin-card"><div class="admin-heading"><h2 data-text="saved"></h2><button type="button" id="refresh" class="text-button" data-text="refresh"></button></div><ul class="admin-list" id="saved-rules"></ul></section>
 <section class="paper admin-card"><h2 data-text="meetings"></h2><label class="meeting-filter"><span data-text="show"></span> <select id="meeting-filter"><option value="upcoming" data-text="upcoming"></option><option value="past" data-text="past"></option><option value="all" data-text="allMeetings"></option></select></label>
 <ul class="admin-list" id="meeting-list"></ul></section></div></div>
-<noscript>برای مدیریت وقت‌ها جاوااسکریپت را فعال کنید. Enable JavaScript to manage the calendar.</noscript></main></body></html>
+<noscript>برای مدیریت وقت‌ها جاوااسکریپت را فعال کنید. Enable JavaScript to manage the calendar.</noscript></main><script>
+(function(){const root=document.documentElement;function sync(){const en=root.lang==='en';document.getElementById('direct-note').textContent=en?'Open the Google-hosted dashboard and enter your staff access key to manage consultations.':'برای ورود و مدیریت وقت‌های مشاوره، پنل امن گوگل را باز کنید و کلید دسترسی همکاران را وارد کنید.';document.getElementById('direct-staff').textContent=en?'Open administration dashboard':'ورود به پنل مدیریت';document.getElementById('legacy-summary').textContent=en?'Alternative website sign-in':'روش جایگزین ورود از وب‌سایت';}new MutationObserver(sync).observe(root,{attributes:true,attributeFilter:['lang']});sync();})();
+</script></body></html>
