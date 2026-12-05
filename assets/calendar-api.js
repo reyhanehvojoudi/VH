@@ -4,6 +4,10 @@ export async function request(action, fields={}) {
   const endpoint = window.VELLUM_CONFIG?.formEndpoint;
   if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(endpoint || '')) throw new Error('service');
   const body = new URLSearchParams({...fields, action});
+  // Public actions only. Staff credentials never travel through this bridge.
+  if (['enquiry','calendar','book'].includes(action) && window===window.top) {
+    try { return await bridgeRequest(endpoint,body); } catch (_) { /* preserve original idempotent POST fallback */ }
+  }
   const abort = new AbortController();
   const timer = setTimeout(() => abort.abort(), 22000);
   try {
@@ -17,6 +21,55 @@ export async function request(action, fields={}) {
   } finally { clearTimeout(timer); }
   return frameRequest(endpoint,body);
 }
+
+// Google-native public RPC: load the bridge without putting names, email,
+// phone, or private calendar keys in the URL. Only send fields after a
+// verified handshake from this specific Google-hosted frame.
+function bridgeRequest(endpoint,body) {
+  return new Promise((resolve,reject)=>{
+    const channel=crypto.randomUUID(), frame=document.createElement('iframe');
+    const url=new URL(endpoint);
+    url.searchParams.set('view','bridge');
+    url.searchParams.set('origin',location.origin);
+    url.searchParams.set('channel',channel);
+    frame.hidden=true;frame.title='Vellum House secure booking connection';
+    frame.referrerPolicy='no-referrer';
+    let timer,peer=null,peerOrigin='',done=false;
+    const googleOrigin=/^https:\/\/(?:script\.google\.com|(?:[a-z0-9-]+\.)?script\.googleusercontent\.com|[a-z0-9-]+-script\.googleusercontent\.com)$/;
+    function finish(result) {
+      if(done)return;done=true;clearTimeout(timer);
+      window.removeEventListener('message',receive);frame.remove();
+      if(result)resolve(result);else reject(new Error('service'));
+    }
+    function inFrame(source) {
+      try {
+        for(let i=0;source&&i<12;i++){
+          if(source===frame.contentWindow)return true;
+          if(source===source.parent)break;
+          source=source.parent;
+        }
+      } catch(_) {}
+      return false;
+    }
+    function receive(event) {
+      const d=event.data;
+      if(!googleOrigin.test(event.origin)||d?.channel!==channel||!inFrame(event.source))return;
+      if(d.type==='vh-bridge-ready'&&!peer){
+        peer=event.source;peerOrigin=event.origin;clearTimeout(timer);
+        timer=setTimeout(()=>finish(null),25000);
+        try{peer.postMessage({type:'vh-bridge-request',channel,fields:Object.fromEntries(body)},peerOrigin);}
+        catch(_){finish(null);}
+      }else if(d.type==='vh-bridge-result'&&peer===event.source&&peerOrigin===event.origin&&typeof d.result?.ok==='boolean'){
+        finish(d.result.version===11?d.result:{ok:false,code:'setup'});
+      }
+    }
+    window.addEventListener('message',receive);
+    timer=setTimeout(()=>finish(null),10000);
+    frame.src=url.href;
+    document.body.append(frame);
+  });
+}
+
 function frameRequest(endpoint,body) {
   return new Promise((resolve,reject) => {
     const channel = crypto.randomUUID(), frame = document.createElement('iframe'), form = document.createElement('form');
